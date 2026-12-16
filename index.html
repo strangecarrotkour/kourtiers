@@ -557,6 +557,16 @@ async function boot(){
     var u=await (window.claude&&window.claude.use?window.claude.use("user"):null);
     if(u&&u.canEdit&&(await u.canEdit())===false) canWrite=false;
   }catch(e){}
+  if(!(window.claude&&window.claude.use)){
+    var adm=false;
+    try{adm=localStorage.getItem("kourtiers-admin")==="1";}catch(e){}
+    if(location.hash==="#admin"){
+      adm=true;
+      try{localStorage.setItem("kourtiers-admin","1");}catch(e){}
+      try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+    }
+    canWrite=adm;
+  }
   var h=location.hash.slice(1); if(h&&(h==="overall"||cl(h))) tab=h;
   if(canWrite){
     try{

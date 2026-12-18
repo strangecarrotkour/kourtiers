@@ -165,6 +165,20 @@ button.tav:hover{border-color:var(--accent)}
 .tf{font-size:13px;color:var(--mute)}
 .tcard input{width:100%;text-align:center}
 .tcard .del{position:absolute;top:8px;right:8px}
+.vbs{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
+.vb{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;background:var(--vbg);box-shadow:inset 0 0 0 1px #0004;flex:0 0 auto;font-style:normal}
+.vb svg{filter:drop-shadow(0 0 1px #0009)}
+.vb-admin{--vbg:#2fbf6a}
+.vb-dev{--vbg:#ffc233;color:#2a1c00}
+.vb-dev svg{filter:none}
+.vb-owner{--vbg:linear-gradient(135deg,#ff5f6d,#ffb454,#f6e65a,#4fd98a,#4db6ff,#a77bff)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:13px;margin:0 0 14px}
+.lg{display:inline-flex;align-items:center;gap:6px}
+.btog{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:2px}
+.bt{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 7px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--mute);font:600 12px var(--f-head);letter-spacing:.04em}
+.bt .vb{opacity:.4;width:16px;height:16px}
+.bt.on{color:var(--fg);border-color:#3d4a6b}
+.bt.on .vb{opacity:1}
 .pf-head{display:flex;gap:16px;align-items:center;min-width:0}
 .pf-av{width:76px;height:76px;border-radius:14px;font-size:28px}
 .sheet .pf-name{font:800 30px/1.1 var(--f-head);margin:0;overflow-wrap:anywhere}
@@ -233,6 +247,7 @@ var REGIONS = ["NA","EU","AS","SA","OC","AF","N/A"];
 var TIER_COL = {HT1:"#ffcf4a",LT1:"#e2b13c",HT2:"#d5dcea",LT2:"#a9b2c4",HT3:"#e59a5a",LT3:"#bf7f4c",HT4:"#8f9cf0",LT4:"#7580c4",HT5:"#8791a8",LT5:"#69738c"};
 var TITLE_COL = ["#ffcf4a","#ff6aa2","#c58bff","#46b5ff","#4fd18b","#9fb0c9","#7f89a1"];
 
+var BADGES=["owner","dev","admin"], BADGE_NAME={owner:"Owner",dev:"Dev",admin:"Admin"};
 var S=null, tab="overall", edit=false, dirty=false, canWrite=true, q="", baseRev=0, popCtx=null, avFor=null, avKind="p", saving=false, toastT=null;
 var $=function(s,r){return (r||document).querySelector(s);};
 var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
@@ -252,7 +267,7 @@ function normalize(d){
   d.tierPoints=d.tierPoints||SEED.tierPoints;
   d.titles=Array.isArray(d.titles)&&d.titles.length?d.titles:SEED.titles;
   d.rev=d.rev||0;
-  d.testers=(Array.isArray(d.testers)?d.testers:[]).map(function(t){return {id:t.id||("t"+Math.random().toString(36).slice(2,8)),name:t.name||"",role:t.role||"",focus:t.focus||"",av:t.av||""};});
+  d.testers=(Array.isArray(d.testers)?d.testers:[]).map(function(t){return {id:t.id||("t"+Math.random().toString(36).slice(2,8)),name:t.name||"",role:t.role||"",focus:t.focus||"",av:t.av||"",badges:(Array.isArray(t.badges)?t.badges:[]).filter(function(b){return BADGES.indexOf(b)>-1;})};});
   return d;
 }
 function tierKeys(){return Object.keys(S.tierPoints);}
@@ -316,6 +331,13 @@ function tabsHtml(){
   if(edit) h+='<button class="tab add" data-act="addclass">'+ico("plus",26)+'<span>Add class</span></button>';
   return h+'</nav>';
 }
+function vb(kind,size){return '<i class="vb vb-'+kind+'" title="'+BADGE_NAME[kind]+'" aria-label="'+BADGE_NAME[kind]+'"><svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg></i>';}
+function badgeIcons(t){var out="";BADGES.forEach(function(b){if((t.badges||[]).indexOf(b)>-1)out+=vb(b,12);});return out?'<span class="vbs">'+out+'</span>':'';}
+function legendHtml(){
+  var used=BADGES.filter(function(b){return S.testers.some(function(t){return (t.badges||[]).indexOf(b)>-1;});});
+  if(!used.length) return "";
+  return '<div class="legend">'+used.map(function(b){return '<span class="lg">'+vb(b,12)+BADGE_NAME[b]+'</span>';}).join("")+'</div>';
+}
 function testerCard(t){
   var av=safeAv(t.av);
   var inner=av?'<img src="'+av+'" alt="">':esc(initials(t.name||"?"));
@@ -325,13 +347,14 @@ function testerCard(t){
     '<button class="tav" data-act="tav" data-t="'+id+'" title="Upload a picture" aria-label="Upload a picture for '+esc(t.name)+'"'+st+'>'+inner+'</button>'+
     '<input data-tf="name" data-t="'+id+'" maxlength="24" aria-label="Tester name" value="'+esc(t.name)+'">'+
     '<input data-tf="role" data-t="'+id+'" maxlength="28" aria-label="Tester role" placeholder="Role, like Head Tester" value="'+esc(t.role)+'">'+
-    '<input data-tf="focus" data-t="'+id+'" maxlength="60" aria-label="Classes tested" placeholder="Classes they test" value="'+esc(t.focus)+'"></article>';
-  return '<article class="tcard"><div class="tav"'+st+'>'+inner+'</div><b class="tn">'+esc(t.name)+'</b>'+(t.role?'<span class="tr">'+esc(t.role)+'</span>':'')+(t.focus?'<span class="tf">'+esc(t.focus)+'</span>':'')+'</article>';
+    '<input data-tf="focus" data-t="'+id+'" maxlength="60" aria-label="Classes tested" placeholder="Classes they test" value="'+esc(t.focus)+'">'+
+    '<div class="btog" role="group" aria-label="Badges">'+BADGES.map(function(b){var on=(t.badges||[]).indexOf(b)>-1;return '<button class="bt'+(on?' on':'')+'" data-act="togbadge" data-t="'+id+'" data-b="'+b+'" aria-pressed="'+on+'">'+vb(b,11)+BADGE_NAME[b]+'</button>';}).join("")+'</div></article>';
+  return '<article class="tcard"><div class="tav"'+st+'>'+inner+'</div><b class="tn">'+esc(t.name)+badgeIcons(t)+'</b>'+(t.role?'<span class="tr">'+esc(t.role)+'</span>':'')+(t.focus?'<span class="tf">'+esc(t.focus)+'</span>':'')+'</article>';
 }
 function testersHtml(){
   var h='<section class="board solo" aria-label="Testers"><div class="ctrl"><h2 class="pg-title">Tier testers</h2>'+(edit?'<button class="btn accent" data-act="addtester">'+ico("plus",16)+'Add tester</button>':'')+'</div>';
   if(!S.testers.length) h+='<p class="empty-note">'+(edit?'No testers yet. Click Add tester to list the first one.':'Our testers will be listed here soon.')+'</p>';
-  else h+='<div class="tstgrid">'+S.testers.map(testerCard).join("")+'</div>';
+  else h+=legendHtml()+'<div class="tstgrid">'+S.testers.map(testerCard).join("")+'</div>';
   return h+'</section>';
 }
 function boardHtml(){
@@ -385,7 +408,7 @@ function addPlayer(){
 }
 function addTester(){
   var id="t"+Date.now().toString(36);
-  S.testers.push({id:id,name:"New tester",role:"Tester",focus:"",av:""});
+  S.testers.push({id:id,name:"New tester",role:"Tester",focus:"",av:"",badges:[]});
   markDirty(); render();
   var el=$('[data-tf="name"][data-t="'+id+'"]'); if(el){el.scrollIntoView({block:"center"});el.focus();el.select();}
 }
@@ -575,6 +598,10 @@ document.addEventListener("click",function(e){
   else if(a==="dismiss"){S.sample=false;markDirty();render();}
   else if(a==="profile"){profileModal(el.dataset.p);}
   else if(a==="addtester"){addTester();}
+  else if(a==="togbadge"){
+    var tb=S.testers.find(function(x){return x.id===el.dataset.t;});
+    if(tb){tb.badges=tb.badges||[];var bi=tb.badges.indexOf(el.dataset.b);if(bi>-1)tb.badges.splice(bi,1);else tb.badges.push(el.dataset.b);markDirty();render();}
+  }
   else if(a==="tav"){avKind="t";avFor=el.dataset.t;$("#file").value="";$("#file").click();}
   else if(a==="deltester"){var tid=el.dataset.t;armDelete(el,function(){S.testers=S.testers.filter(function(x){return x.id!==tid;});markDirty();render();});}
   else if(a==="info"){infoModal();}

@@ -154,6 +154,24 @@ button.chip:hover .disc{box-shadow:0 0 0 3px #ffb02e55}
 @keyframes gmSpinIn{0%{opacity:0;transform:scale(0) rotate(-720deg)}70%{opacity:1;transform:scale(1.35) rotate(25deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
 @keyframes gmEmbGlow{0%,100%{filter:drop-shadow(0 0 2px #ffcf5a88)}50%{filter:drop-shadow(0 0 10px #ffe27a)}}
 @media (prefers-reduced-motion:reduce){.gm-sheet,.gm-sheet *{animation:none!important}}
+.row.bl{box-shadow:inset 0 0 0 1px #ff6b6b66;background:linear-gradient(100deg,#2a1216 0%,var(--panel2) 45%)}
+.row.bl .nm .n{text-decoration:line-through;color:var(--danger)}
+.row.bl .rank{background:#3a1c22;color:var(--danger);font-style:normal}
+.row.bl .chips,.row.bl .av{opacity:.45;filter:grayscale(1)}
+.blbadge{display:inline-block;padding:2px 8px;border-radius:6px;background:#ff6b6b;color:#1b0a0c;font:800 12px var(--f-head);letter-spacing:.1em}
+.bl-sheet{border-color:#ff6b6b}
+.bl-sheet .pf-name{color:var(--danger)!important;text-decoration:line-through}
+.bl-note{margin-top:14px;padding:10px 12px;border-radius:10px;background:#2a1216;border:1px solid #ff6b6b66;color:#ffb3b3}
+.dv{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);margin-bottom:10px;display:grid;gap:10px}
+.dv.is-bl{border-color:#ff6b6b88;background:#25131a}
+.dv-top{display:flex;align-items:center;gap:8px;min-width:0}
+.dv-name{font:700 18px var(--f-head);overflow-wrap:anywhere}
+.dv .tag{font:700 11px var(--f-head);letter-spacing:.1em;padding:2px 7px;border-radius:6px;background:var(--raise);color:var(--mute)}
+.dv-col{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dv-col input[type=color]{width:42px;height:34px;padding:2px;border-radius:8px;border:1px solid var(--line);background:var(--raise)}
+.dv .sw{width:26px;height:26px;border-radius:50%;border:2px solid #0006;padding:0}
+.dv .chk{display:flex;align-items:center;gap:8px;margin:0;text-transform:none;letter-spacing:0;font:600 14px var(--f-head);color:var(--fg)}
+.dv .chk input{width:auto}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
 .pgrid div{display:flex;align-items:center;gap:8px}
 .pgrid span{font:700 14px var(--f-head);width:34px}
@@ -295,23 +313,25 @@ function initials(n){var w=String(n).trim().split(/[\s_\-.]+/).filter(Boolean);v
 function hue(n){var h=0;for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))%360;return h;}
 function safeAv(a){return /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(a||"")?a:"";}
 
+var HEX=/^#[0-9a-fA-F]{6}$/;
+function fixP(p){p.color=HEX.test(p.color||"")?p.color.toLowerCase():"";p.bl=!!p.bl;p.blWhy=String(p.blWhy||"").slice(0,120);return p;}
 function normalize(d){
   d=d||{};
   d.site=Object.assign({title:"KOURTIERS",sub:"",game:"https://kour.io",discord:"",info:""},d.site||{});
   d.classes=Array.isArray(d.classes)?d.classes:[];
-  d.players=(Array.isArray(d.players)?d.players:[]).map(function(p){p.tiers=p.tiers||{};p.region=p.region||"N/A";return p;});
+  d.players=(Array.isArray(d.players)?d.players:[]).map(function(p){p.tiers=p.tiers||{};p.region=p.region||"N/A";return fixP(p);});
   d.tierPoints=d.tierPoints||SEED.tierPoints;
   d.titles=Array.isArray(d.titles)&&d.titles.length?d.titles:SEED.titles;
   d.rev=d.rev||0;
-  d.mobilePlayers=(Array.isArray(d.mobilePlayers)?d.mobilePlayers:[]).map(function(p){p.tiers=p.tiers||{};p.region=p.region||"N/A";return p;});
+  d.mobilePlayers=(Array.isArray(d.mobilePlayers)?d.mobilePlayers:[]).map(function(p){p.tiers=p.tiers||{};p.region=p.region||"N/A";return fixP(p);});
   d.testers=(Array.isArray(d.testers)?d.testers:[]).map(function(t){return {id:t.id||("t"+Math.random().toString(36).slice(2,8)),name:t.name||"",role:t.role||"",focus:t.focus||"",av:t.av||"",badges:(Array.isArray(t.badges)?t.badges:[]).filter(function(b){return BADGES.indexOf(b)>-1;})};});
   return d;
 }
 function tierKeys(){return Object.keys(S.tierPoints);}
 function pts(p){var t=0;S.classes.forEach(function(c){var k=p.tiers[c.id];if(k)t+=S.tierPoints[k]||0;});return t;}
 function titleOf(n){var ts=S.titles.slice().sort(function(a,b){return b.min-a.min;});for(var i=0;i<ts.length;i++){if(n>=ts[i].min)return {t:ts[i],i:S.titles.indexOf(ts[i])};}return {t:{name:"Unranked"},i:S.titles.length-1};}
-function overallList(){return PLIST().map(function(p){return {p:p,pts:pts(p)};}).sort(function(a,b){return b.pts-a.pts||a.p.name.localeCompare(b.p.name);});}
-function classList(cid){var ks=tierKeys();return PLIST().filter(function(p){return p.tiers[cid];}).map(function(p){var i=ks.indexOf(p.tiers[cid]);return {p:p,ti:i<0?99:i,pts:pts(p)};}).sort(function(a,b){return a.ti-b.ti||b.pts-a.pts||a.p.name.localeCompare(b.p.name);});}
+function overallList(){return PLIST().map(function(p){return {p:p,pts:pts(p)};}).sort(function(a,b){return (a.p.bl?1:0)-(b.p.bl?1:0)||b.pts-a.pts||a.p.name.localeCompare(b.p.name);});}
+function classList(cid){var ks=tierKeys();return PLIST().filter(function(p){return p.tiers[cid];}).map(function(p){var i=ks.indexOf(p.tiers[cid]);return {p:p,ti:i<0?99:i,pts:pts(p)};}).sort(function(a,b){return (a.p.bl?1:0)-(b.p.bl?1:0)||a.ti-b.ti||b.pts-a.pts||a.p.name.localeCompare(b.p.name);});}
 
 /* ---------- rank emblems ---------- */
 var SHIELD="M32 6L50 12V28C50 39 42 47 32 52C22 47 14 39 14 28V12Z";
@@ -366,22 +386,24 @@ function chip(p,c,big){
 }
 function rowHtml(r,isAll){
   var p=r.p, n=r.rank, total=pts(p), T=titleOf(total), col=TITLE_COL[Math.min(T.i,TITLE_COL.length-1)], lvl=lvlFor(T.t);
+  var bl=!!p.bl, ns=(p.color&&!bl)?' style="color:'+p.color+'"':'';
   var av=safeAv(p.av);
   var ph=p.name==="N/A";
   var avInner=av?'<img src="'+av+'" alt="">':(ph?ico("person",26):esc(initials(p.name)));
   var avStyle=av?'':(ph?' style="background:var(--raise);color:var(--dim)"':' style="background:hsl('+hue(p.name)+' 38% 30%)"');
   var avEl=edit?'<button class="av" data-act="av" data-p="'+esc(p.id)+'" title="Upload a picture" aria-label="Upload a picture for '+esc(p.name)+'"'+avStyle+'>'+avInner+'</button>':'<button class="av" data-act="profile" data-p="'+esc(p.id)+'" title="Open profile" aria-label="Open profile for '+esc(p.name)+'"'+avStyle+'>'+avInner+'</button>';
-  var nameEl=edit?'<button class="n" data-act="rename" data-p="'+esc(p.id)+'" title="Rename">'+esc(p.name)+'</button>':'<button class="n" data-act="profile" data-p="'+esc(p.id)+'" title="Open profile">'+esc(p.name)+'</button>';
+  var nameEl=edit?'<button class="n" data-act="rename" data-p="'+esc(p.id)+'" title="Rename"'+ns+'>'+esc(p.name)+'</button>':'<button class="n" data-act="profile" data-p="'+esc(p.id)+'" title="Open profile"'+ns+'>'+esc(p.name)+'</button>';
   var reg=edit?'<button class="reg" data-r="'+esc(p.region)+'" data-act="region" data-p="'+esc(p.id)+'" aria-label="Region '+esc(p.region)+'. Change region">'+esc(p.region)+'</button>':'<span class="reg" data-r="'+esc(p.region)+'">'+esc(p.region)+'</span>';
   var chips=isAll?S.classes.map(function(c){return chip(p,c,false);}).join(""):chip(p,cl(tab),true);
-  return '<li class="row'+(edit?' ed':'')+(lvl===6?' gm':'')+'"><div class="rank'+(n<=3?' r'+n:'')+'">'+n+'.</div>'+
-    '<div class="who">'+avEl+'<div class="nm">'+nameEl+'<span class="ttl">'+rankIcon(lvl,24)+'<b>'+esc(T.t.name)+'</b> ('+total+' points)</span></div></div>'+
+  return '<li class="row'+(edit?' ed':'')+(lvl===6&&!bl?' gm':'')+(bl?' bl':'')+'"><div class="rank'+(!bl&&n<=3?' r'+n:'')+'">'+(bl?'\u2715':n+'.')+'</div>'+
+    '<div class="who">'+avEl+'<div class="nm">'+nameEl+(bl?'<span class="ttl"><span class="blbadge" title="'+esc(p.blWhy||"")+'">BLACKLISTED</span></span>':'<span class="ttl">'+rankIcon(lvl,24)+'<b>'+esc(T.t.name)+'</b> ('+total+' points)</span>')+'</div></div>'+
     reg+'<div class="chips">'+chips+'</div>'+
     (edit?'<button class="del" data-act="del" data-p="'+esc(p.id)+'" title="Remove player" aria-label="Remove '+esc(p.name)+'">✕</button>':'')+'</li>';
 }
 function listHtml(){
   var isAll=tab==="overall";
-  var list=(isAll?overallList():classList(tab)).map(function(r,i){r.rank=i+1;return r;});
+  var rk=0;
+  var list=(isAll?overallList():classList(tab)).map(function(r){r.rank=r.p.bl?0:++rk;return r;});
   var f=q.trim().toLowerCase();
   var shown=f?list.filter(function(r){return r.p.name.toLowerCase().indexOf(f)>-1;}):list;
   if(!shown.length){
@@ -394,6 +416,7 @@ function headerHtml(){
   var g=safeUrl(S.site.game), d=safeUrl(S.site.discord);
   var out='<header class="top"><div class="brand"><h1 class="mark"><img class="logo" src="kourtiers-logo.webp" alt="'+esc(S.site.title)+'"></h1>'+(S.site.sub?'<p>'+esc(S.site.sub)+'</p>':'')+'</div><div class="tools">';
   if(canWrite) out+='<div class="seg" role="group" aria-label="Mode"><button data-act="mode" data-v="view" class="'+(!edit?'on':'')+'">View</button><button data-act="mode" data-v="edit" class="'+(edit?'on':'')+'">Edit</button></div>';
+  if(edit) out+='<button class="btn" data-act="dev">'+ico("person",16)+'Dev dashboard</button>';
   if(edit) out+='<button class="btn" data-act="settings">'+ico("cog",16)+'Settings</button>';
   out+='<button class="btn" data-act="info">'+ico("info",16)+'Information</button>';
   out+=tab==="testers"?'<button class="btn" data-act="tab" data-id="overall">'+ico("trophy",16)+'Rankings</button>':'<button class="btn" data-act="tab" data-id="testers">'+ico("person",16)+'Testers</button>';
@@ -578,18 +601,47 @@ function profileModal(pid){
   var avInner=av?'<img src="'+av+'" alt="">':(ph?ico("person",34):esc(initials(p.name)));
   var avStyle=av?'':(ph?' style="background:var(--raise);color:var(--dim)"':' style="background:hsl('+hue(p.name)+' 38% 30%)"');
   var tested=S.classes.filter(function(c){return p.tiers[c.id];}).length;
-  var gm=total>0&&lvlFor(T.t)===6, fx="";
+  var bl=!!p.bl, gm=!bl&&total>0&&lvlFor(T.t)===6, fx="";
   function st(l,v){return '<div class="pf-stat"><span>'+l+'</span><b>'+v+'</b></div>';}
   var cells=S.classes.map(function(c){
     var t=p.tiers[c.id];
     return '<div class="pf-cell'+(t?'':' off')+'">'+chip(p,c,true)+'<span class="cn">'+esc(c.name)+'</span><span class="tp">'+(t?(S.tierPoints[t]||0)+' points':'Not tested')+'</span></div>';
   }).join("");
-  openModal('<div class="sheet'+(gm?' gm-sheet':'')+'" role="dialog" aria-modal="true" aria-label="'+esc(p.name)+' profile">'+fx+
-    '<div class="pf-head"><div class="av pf-av"'+avStyle+'>'+avInner+'</div><div style="min-width:0"><h2 class="pf-name">'+esc(p.name)+'</h2>'+
-    '<div class="pf-sub">'+rankIcon(lvlFor(T.t),32)+'<b style="color:#c3cbdd;font-weight:600">'+esc(T.t.name)+'</b></div></div></div>'+
-    '<div class="pf-stats">'+st("Overall rank",total>0?"#"+place:"Unranked")+st("Points",total)+st("Region",esc(p.region))+st("Classes",tested+" of "+S.classes.length)+'</div>'+
+  openModal('<div class="sheet'+(gm?' gm-sheet':'')+(bl?' bl-sheet':'')+'" role="dialog" aria-modal="true" aria-label="'+esc(p.name)+' profile">'+fx+
+    '<div class="pf-head"><div class="av pf-av"'+avStyle+'>'+avInner+'</div><div style="min-width:0"><h2 class="pf-name"'+((p.color&&!bl)?' style="color:'+p.color+'"':'')+'>'+esc(p.name)+'</h2>'+
+    '<div class="pf-sub">'+(bl?'<span class="blbadge">BLACKLISTED</span>':rankIcon(lvlFor(T.t),32)+'<b style="color:#c3cbdd;font-weight:600">'+esc(T.t.name)+'</b>')+'</div></div></div>'+
+    '<div class="pf-stats">'+st("Overall rank",bl?"Blacklisted":(total>0?"#"+place:"Unranked"))+st("Points",total)+st("Region",esc(p.region))+st("Classes",tested+" of "+S.classes.length)+'</div>'+
+    (bl?'<div class="bl-note"><b>This account is blacklisted.</b>'+(p.blWhy?' Reason: '+esc(p.blWhy):'')+'</div>':'')+
     '<h3>Tiers</h3><div class="pf-grid">'+cells+'</div>'+
     '<div class="foot"><button class="btn accent" data-act="closemodal">Close</button></div></div>');
+}
+var PRESETS=["#ff4d4d","#ffb02e","#ffe94d","#4dff88","#4dd2ff","#7a6bff","#ff5ce1","#ffffff"];
+function findAny(id){return S.players.concat(S.mobilePlayers).find(function(p){return p.id===id;});}
+function devColor(id,v){
+  var p=findAny(id); if(!p) return;
+  p.color=HEX.test(v||"")?v.toLowerCase():""; markDirty();
+  var row=document.querySelector('#modal .dv[data-id="'+id+'"]'); if(!row) return;
+  var nm=row.querySelector(".dv-name"); if(nm) nm.style.color=p.color;
+  var ci=row.querySelector('input[type=color]'); if(ci&&p.color) ci.value=p.color;
+}
+function devRow(p,tag){
+  var id=esc(p.id), c=p.color||"";
+  var sw=PRESETS.map(function(h){return '<button type="button" class="sw" style="background:'+h+'" data-act="dcset" data-p="'+id+'" data-v="'+h+'" aria-label="Use color '+h+'"></button>';}).join("");
+  return '<div class="dv'+(p.bl?' is-bl':'')+'" data-id="'+id+'" data-n="'+esc(p.name.toLowerCase())+'">'+
+    '<div class="dv-top"><b class="dv-name"'+(c?' style="color:'+c+'"':'')+'>'+esc(p.name)+'</b><span class="tag">'+tag+'</span></div>'+
+    '<div class="dv-col"><input type="color" data-dc="'+id+'" value="'+(c||"#ffffff")+'" aria-label="Pick a name color for '+esc(p.name)+'">'+sw+'<button type="button" class="btn ghost" data-act="dcclr" data-p="'+id+'">Clear color</button></div>'+
+    '<label class="chk"><input type="checkbox" data-dbl="'+id+'"'+(p.bl?' checked':'')+'> Blacklisted (caught cheating)</label>'+
+    '<input type="text" class="dv-why" data-dwhy="'+id+'" maxlength="120" placeholder="Reason (optional), for example: aimbot clip" aria-label="Blacklist reason for '+esc(p.name)+'" value="'+esc(p.blWhy||"")+'">'+
+  '</div>';
+}
+function devModal(){
+  function sect(list,tag){var rows=list.filter(function(p){return p.name!=="N/A";});return rows.length?'<h3>'+tag+' players</h3>'+rows.map(function(p){return devRow(p,tag);}).join(""):"";}
+  var body=sect(S.players,"PC")+sect(S.mobilePlayers,"Mobile");
+  openModal('<div class="sheet" role="dialog" aria-modal="true" aria-label="Dev dashboard"><h2>Dev dashboard</h2>'+
+    '<p class="info-text">Give a player a name color, or blacklist an account that was caught cheating. Blacklisted players drop to the bottom, get a red badge, and lose their rank. Changes show when you close this and are saved with Save and publish.</p>'+
+    '<div class="f"><label for="dsearch">Find a player</label><input id="dsearch" type="search" placeholder="Search players"></div>'+
+    (body||'<p class="info-text">No named players yet. Add players first.</p>')+
+    '<div class="foot"><button class="btn accent" data-act="closemodal">Done</button></div></div>');
 }
 function settingsModal(){
   var tk=tierKeys();
@@ -708,6 +760,9 @@ document.addEventListener("click",function(e){
   else if(a==="deltester"){var tid=el.dataset.t;armDelete(el,function(){S.testers=S.testers.filter(function(x){return x.id!==tid;});markDirty();render();});}
   else if(a==="info"){infoModal();}
   else if(a==="settings"){settingsModal();}
+  else if(a==="dev"){devModal();}
+  else if(a==="dcset"){devColor(el.dataset.p,el.dataset.v);}
+  else if(a==="dcclr"){devColor(el.dataset.p,"");}
   else if(a==="closemodal"){closeModal();}
   else if(a==="save"){save();}
   else if(a==="discard"){discard();}
@@ -731,6 +786,9 @@ document.addEventListener("input",function(e){
     if(tt){tt[t.dataset.tf]=t.value;markDirty();}
     return;
   }
+  if(t.dataset&&t.dataset.dc){devColor(t.dataset.dc,t.value);return;}
+  if(t.dataset&&t.dataset.dwhy){var wp=findAny(t.dataset.dwhy);if(wp){wp.blWhy=t.value.slice(0,120);markDirty();}return;}
+  if(t.id==="dsearch"){var dq=t.value.trim().toLowerCase();document.querySelectorAll("#modal .dv").forEach(function(r){r.hidden=!!dq&&r.dataset.n.indexOf(dq)<0;});return;}
   if(t.id==="q"){q=t.value;$("#list").innerHTML=listHtml();return;}
   if(t.dataset&&t.dataset.f==="cname"&&popCtx){
     var c=cl(popCtx.c); c.name=t.value.slice(0,20)||"Class"; markDirty();
@@ -742,6 +800,7 @@ document.addEventListener("input",function(e){
 document.addEventListener("change",function(e){
   var t=e.target;
   if(t.dataset&&t.dataset.f==="cname"){render();return;}
+  if(t.dataset&&t.dataset.dbl){var bp=findAny(t.dataset.dbl);if(bp){bp.bl=t.checked;markDirty();var rw=t.closest(".dv");if(rw)rw.classList.toggle("is-bl",t.checked);}return;}
   if(t.id==="addto"&&t.value){var p=pl(t.value);p.tiers[tab]="LT5";markDirty();render();}
 });
 document.addEventListener("keydown",function(e){
